@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
@@ -27,6 +28,7 @@ import 'business_logic/controllers/report_controller.dart';
 
 import 'presentation/splash/splash_screen.dart';
 import 'presentation/auth/login_screen.dart';
+import 'presentation/auth/register_screen.dart';
 import 'presentation/auth/forgot_password_screen.dart';
 import 'presentation/main_navigation_shell.dart';
 import 'presentation/employees/employee_list_screen.dart';
@@ -49,6 +51,13 @@ import 'presentation/profile/edit_profile_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Try initializing Firebase
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Notice: Firebase initialization will complete when google-services.json is configured: $e');
+  }
 
   // Initialize persistent storage and seed initial demo data
   final storageService = await StorageService.init();
@@ -93,6 +102,9 @@ class HRISApp extends StatelessWidget {
 
           case AppRoutes.login:
             return MaterialPageRoute(builder: (_) => const LoginScreen());
+
+          case AppRoutes.register:
+            return MaterialPageRoute(builder: (_) => const RegisterScreen());
 
           case AppRoutes.forgotPassword:
             return MaterialPageRoute(builder: (_) => const ForgotPasswordScreen());

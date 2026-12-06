@@ -1,11 +1,22 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../local/storage_service.dart';
 import '../models/kpi_model.dart';
 import '../models/kpi_progress_model.dart';
 
 class KPIRepository {
   final StorageService _storage;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   KPIRepository(this._storage);
+
+  bool get _isFirebaseAvailable {
+    try {
+      return Firebase.apps.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
 
   List<KPIModel> getAllKPIs() {
     return _storage.getKPIs();
@@ -35,6 +46,12 @@ class KPIRepository {
     final list = _storage.getKPIs();
     list.add(kpi);
     await _storage.saveKPIs(list);
+
+    if (_isFirebaseAvailable) {
+      try {
+        await _firestore.collection('kpis').doc(kpi.id).set(kpi.toJson());
+      } catch (_) {}
+    }
   }
 
   Future<void> updateKPI(KPIModel kpi) async {
@@ -44,16 +61,27 @@ class KPIRepository {
       list[index] = kpi;
       await _storage.saveKPIs(list);
     }
+
+    if (_isFirebaseAvailable) {
+      try {
+        await _firestore.collection('kpis').doc(kpi.id).set(kpi.toJson(), SetOptions(merge: true));
+      } catch (_) {}
+    }
   }
 
   Future<void> deleteKPI(String id) async {
     final list = _storage.getKPIs();
     list.removeWhere((k) => k.id == id);
     await _storage.saveKPIs(list);
+
+    if (_isFirebaseAvailable) {
+      try {
+        await _firestore.collection('kpis').doc(id).delete();
+      } catch (_) {}
+    }
   }
 
   Future<void> recordProgress(KPIProgressModel progress) async {
-    // 1. Update KPI current value and status
     final kpis = _storage.getKPIs();
     final kpiIndex = kpis.indexWhere((k) => k.id == progress.kpiId);
     if (kpiIndex != -1) {
@@ -62,17 +90,29 @@ class KPIRepository {
           ? 'Selesai'
           : (progress.newValue > 0 ? 'Dalam Proses' : 'Belum Dimulai');
 
-      kpis[kpiIndex] = old.copyWith(
+      final updatedKpi = old.copyWith(
         currentValue: progress.newValue,
         status: newStatus,
       );
+      kpis[kpiIndex] = updatedKpi;
       await _storage.saveKPIs(kpis);
+
+      if (_isFirebaseAvailable) {
+        try {
+          await _firestore.collection('kpis').doc(updatedKpi.id).set(updatedKpi.toJson(), SetOptions(merge: true));
+        } catch (_) {}
+      }
     }
 
-    // 2. Save progress history log
     final history = _storage.getProgressHistory();
     history.insert(0, progress);
     await _storage.saveProgressHistory(history);
+
+    if (_isFirebaseAvailable) {
+      try {
+        await _firestore.collection('progress_history').doc(progress.id).set(progress.toJson());
+      } catch (_) {}
+    }
   }
 
   List<KPIProgressModel> getProgressHistory() {
@@ -84,4 +124,3 @@ class KPIRepository {
     return all.where((p) => p.employeeId == employeeId).toList();
   }
 }
-

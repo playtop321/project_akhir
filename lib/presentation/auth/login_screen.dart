@@ -330,6 +330,64 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 52,
                           onPressed: _handleLogin,
                         ),
+                        const SizedBox(height: 14),
+
+                        // Google Sign In Button
+                        OutlinedButton(
+                          onPressed: authController.isLoading ? null : () async {
+                            final success = await authController.signInWithGoogle(defaultRole: _selectedRole);
+                            if (!mounted) return;
+                            if (success) {
+                              Navigator.pushReplacementNamed(context, AppRoutes.mainShell);
+                            } else if (authController.errorMessage != null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(authController.errorMessage!),
+                                  backgroundColor: AppColors.danger,
+                                ),
+                              );
+                            }
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 50),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            side: const BorderSide(color: AppColors.border),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.g_mobiledata_rounded, size: 28, color: Colors.red),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Masuk dengan Google',
+                                style: AppTextStyles.labelLarge.copyWith(color: AppColors.textPrimary),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Register Link
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Belum punya akun? ',
+                              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.pushNamed(context, AppRoutes.register);
+                              },
+                              child: Text(
+                                'Daftar Sekarang',
+                                style: AppTextStyles.labelLarge.copyWith(color: AppColors.primary),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),

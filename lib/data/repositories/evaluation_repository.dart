@@ -1,10 +1,21 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../local/storage_service.dart';
 import '../models/evaluation_model.dart';
 
 class EvaluationRepository {
   final StorageService _storage;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   EvaluationRepository(this._storage);
+
+  bool get _isFirebaseAvailable {
+    try {
+      return Firebase.apps.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
 
   List<EvaluationModel> getAllEvaluations() {
     return _storage.getEvaluations();
@@ -33,6 +44,12 @@ class EvaluationRepository {
     final list = _storage.getEvaluations();
     list.insert(0, evaluation);
     await _storage.saveEvaluations(list);
+
+    if (_isFirebaseAvailable) {
+      try {
+        await _firestore.collection('evaluations').doc(evaluation.id).set(evaluation.toJson());
+      } catch (_) {}
+    }
   }
 
   Future<void> reviewEvaluation({
@@ -46,24 +63,36 @@ class EvaluationRepository {
     final index = list.indexWhere((e) => e.id == id);
     if (index != -1) {
       final old = list[index];
-      list[index] = old.copyWith(
+      final updated = old.copyWith(
         status: status,
         finalScore: score,
         managerNotes: managerNotes,
         reviewedAt: reviewedAt,
       );
+      list[index] = updated;
       await _storage.saveEvaluations(list);
 
-      // Update employee performance score in employees list
+      if (_isFirebaseAvailable) {
+        try {
+          await _firestore.collection('evaluations').doc(id).set(updated.toJson(), SetOptions(merge: true));
+        } catch (_) {}
+      }
+
       final employees = _storage.getEmployees();
       final empIndex = employees.indexWhere((emp) => emp.id == old.employeeId);
       if (empIndex != -1) {
-        employees[empIndex] = employees[empIndex].copyWith(
+        final empUpdated = employees[empIndex].copyWith(
           performanceScore: score,
         );
+        employees[empIndex] = empUpdated;
         await _storage.saveEmployees(employees);
+
+        if (_isFirebaseAvailable) {
+          try {
+            await _firestore.collection('employees').doc(empUpdated.id).set(empUpdated.toJson(), SetOptions(merge: true));
+          } catch (_) {}
+        }
       }
     }
   }
 }
-

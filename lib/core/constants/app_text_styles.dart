@@ -16,6 +16,8 @@ class AppTextStyles {
     letterSpacing: -0.4,
   );
 
+  static TextStyle get h2 => heading2;
+
   static const TextStyle heading3 = TextStyle(
     fontSize: 17,
     fontWeight: FontWeight.w600,
@@ -28,6 +30,12 @@ class AppTextStyles {
     fontWeight: FontWeight.w500,
     color: AppColors.textSecondary,
     letterSpacing: -0.1,
+  );
+
+  static TextStyle get labelLarge => const TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
   );
 
   static const TextStyle body = TextStyle(
@@ -69,4 +77,3 @@ class AppTextStyles {
     letterSpacing: -0.5,
   );
 }
-

@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 class AppNotificationItem {
   final String id;
@@ -19,6 +21,9 @@ class AppNotificationItem {
 }
 
 class NotificationService extends ChangeNotifier {
+  FirebaseMessaging? _messaging;
+  String? _fcmToken;
+
   final List<AppNotificationItem> _notifications = [
     AppNotificationItem(
       id: 'NOTIF-001',
@@ -42,6 +47,41 @@ class NotificationService extends ChangeNotifier {
       type: 'info',
     ),
   ];
+
+  NotificationService() {
+    _initFCM();
+  }
+
+  String? get fcmToken => _fcmToken;
+
+  Future<void> _initFCM() async {
+    try {
+      if (Firebase.apps.isNotEmpty) {
+        _messaging = FirebaseMessaging.instance;
+        await _messaging?.requestPermission(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+
+        _fcmToken = await _messaging?.getToken();
+        debugPrint('FCM Token: $_fcmToken');
+
+        // Handle foreground notifications
+        FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+          if (message.notification != null) {
+            addNotification(
+              title: message.notification!.title ?? 'Notifikasi Baru',
+              message: message.notification!.body ?? '',
+              type: 'info',
+            );
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('FCM init notice: $e');
+    }
+  }
 
   List<AppNotificationItem> get notifications => List.unmodifiable(_notifications);
 
@@ -80,4 +120,3 @@ class NotificationService extends ChangeNotifier {
     notifyListeners();
   }
 }
-

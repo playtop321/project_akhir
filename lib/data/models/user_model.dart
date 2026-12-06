@@ -46,7 +46,7 @@ class UserModel {
     required this.role,
     required this.position,
     required this.department,
-    required this.avatarUrl,
+    this.avatarUrl = '',
     this.phone = '',
     this.bio = '',
   });

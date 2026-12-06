@@ -80,6 +80,58 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  Future<bool> signInWithGoogle({UserRole defaultRole = UserRole.employee}) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final user = await _authRepo.signInWithGoogle(defaultRole: defaultRole);
+      _currentUser = user;
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> register({
+    required String email,
+    required String password,
+    required String name,
+    required UserRole role,
+    String department = 'Umum',
+    String position = 'Karyawan',
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final user = await _authRepo.register(
+        email: email,
+        password: password,
+        name: name,
+        role: role,
+        department: department,
+        position: position,
+      );
+      _currentUser = user;
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> loginAsRole(UserRole role) async {
     String email;
     switch (role) {
@@ -114,7 +166,7 @@ class AuthController extends ChangeNotifier {
       return success;
     } catch (e) {
       _isLoading = false;
-      _errorMessage = 'Gagal mengirim instruksi reset. Periksa kembali email Anda.';
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
       notifyListeners();
       return false;
     }
@@ -153,4 +205,3 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 }
-
